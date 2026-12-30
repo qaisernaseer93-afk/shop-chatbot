@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Help Chat</title>
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#14302b;--brand:#0f6b5c;--soft:#e3eeea;--line:#cfded9;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1c19;--card:#172824;--ink:#e6f1ee;--brand:#1d8a77;--soft:#21352f;--line:#2e473f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.chat{max-width:420px;height:100vh;height:100dvh;margin:auto;display:flex;flex-direction:column;background:var(--card)}
+header{background:var(--brand);color:#fff;padding:14px 16px;font-weight:600}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:85%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:var(--soft);align-self:flex-start}
+.me{background:var(--brand);color:#fff;align-self:flex-end}
+#chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:5px 12px}
+.row{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 14px}
+.row button{background:var(--brand);color:#fff}
+</style>
+</head>
+<body>
+<div class="chat">
+  <header id="title"></header>
+  <div id="log" aria-live="polite"></div>
+  <div id="chips"></div>
+  <div class="row">
+    <input id="box" placeholder="Apna sawal likhein / Type your question" aria-label="Your question">
+    <button id="send">Send</button>
+  </div>
+</div>
+<script>
+/* ===== Yahan apne store ki details badlein ===== */
+const SHOP = "My Store";
+const CONTACT = "WhatsApp: 03XX-XXXXXXX";
+const FAQ = [
+ {label:"Delivery time", keys:["delivery","deliver","shipping","kab","kitne din","pohnch"], answer:"Delivery usually takes 3 to 5 working days."},
+ {label:"Delivery charges", keys:["charges","fee","delivery charges","shipping cost","kiraya"], answer:"Delivery charges are Rs. 200. Orders above Rs. 3,000 ship free."},
+ {label:"Payment", keys:["payment","pay","cod","cash","card","easypaisa","jazzcash"], answer:"We accept Cash on Delivery, debit or credit card and bank transfer."},
+ {label:"Return / exchange", keys:["return","exchange","refund","wapas","tabdeel","damaged","kharab"], answer:"You can return or exchange an unused item within 7 days with the receipt."},
+ {label:"Track order", keys:["track","order status","where is my order","mera order","parcel"], answer:"Please send your order number to our team to check the status."},
+ {label:"Discounts", keys:["discount","sale","offer","coupon","promo"], answer:"Current offers are shown on our website's Sale page."},
+ {label:"Contact", keys:["contact","phone","number","agent","human","rabta","complaint"], answer:"You can reach our team here: " + CONTACT}
+];
+/* ============================================== */
+
+const log = document.getElementById("log"), box = document.getElementById("box");
+document.getElementById("title").textContent = SHOP + " Help";
+
+function add(text, who){
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function reply(q){
+  const clean = " " + q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
+  if (/ (hi|hello|hey|salam|assalam|aoa) /.test(clean) && clean.trim().split(" ").length <= 4)
+    return "Hello! How can I help you today?";
+  const scored = FAQ.map(f => ({f, s: f.keys.reduce((n,k) => n + (clean.includes(" " + k + " ") ? k.length : 0), 0)}))
+                    .filter(x => x.s > 0).sort((a,b) => b.s - a.s);
+  if (scored.length) return scored.slice(0,2).map(x => x.f.answer).join("\n\n");
+  return "Sorry, I don't have an answer for that yet. Please contact our team. " + CONTACT;
+}
+
+function ask(q){
+  q = q.trim();
+  if (!q) return;
+  add(q, "me");
+  box.value = "";
+  setTimeout(() => add(reply(q), "bot"), 300);
+}
+
+document.getElementById("send").onclick = () => ask(box.value);
+box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) ask(box.value); });
+FAQ.forEach(f => {
+  const b = document.createElement("button");
+  b.textContent = f.label;
+  b.onclick = () => { add(f.label, "me"); add(f.answer, "bot"); };
+  document.getElementById("chips").appendChild(b);
+});
+add("Assalam o alaikum! Welcome to " + SHOP + ". Ask me about delivery, payment, returns or your order.", "bot");
+</script>
+</body>
+</html>
